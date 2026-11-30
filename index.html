@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mixtory — Last.fm Scrobbler for Android</title>
+  <meta name="description" content="Mixtory is a free, ad-free, offline-first Last.fm scrobbler for Android with fast listening history, stats, and insights." />
+  <meta name="theme-color" content="#0C0C0E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='26' fill='%23FFFFFF'/%3E%3Cg transform='translate(54 54) scale(0.86) translate(-54 -54)'%3E%3Cg transform='rotate(12 54 54)'%3E%3Cpath d='M83.23,40.98A32,32 0,1,1 67.02,24.77' fill='none' stroke='%238E6AF1' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='76.63' cy='31.37' r='4.8' fill='%238E6AF1'/%3E%3C/g%3E%3Cg transform='translate(-3.5 -3) rotate(8 49.2 66.8)'%3E%3Ccircle cx='49.2' cy='66.8' r='9.4' fill='%231C1B1F'/%3E%3Cpath d='M55.8,41.6A2.4,2.4 0,0,1 58.12,38.57L66.08,36.43A2.4,2.4 0,0,1 69.03,38.12L69.81,41.01A2.4,2.4 0,0,1 68.11,43.96L62.32,45.52A2.4,2.4 0,0,0 60,48.55V64.89A1.91,1.91 0,0,1 58.09,66.8H57.71A1.91,1.91 0,0,1 55.8,64.89Z' fill='%231C1B1F'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0C0C0E;
+      --surface: #1C1C20;
+      --surface-high: #26262C;
+      --primary: #E8A87C;
+      --on-primary: #1A120C;
+      --accent-text: #E8A87C;
+      --primary-container: #3D2A1C;
+      --on-primary-container: #F2F2F3;
+      --text: #F2F2F3;
+      --text-muted: #9A9AA3;
+      --outline: #3A3A42;
+      --success: #7DDA9A;
+      color-scheme: dark;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #F6F3EE;
+        --surface: #FFFFFF;
+        --surface-high: #ECE6DE;
+        --primary: #B87A4F;
+        --on-primary: #FFFFFF;
+        --accent-text: #7F4C2A;
+        --primary-container: #F3E0D0;
+        --on-primary-container: #3D2A1C;
+        --text: #1A1A1E;
+        --text-muted: #5C5C66;
+        --outline: #D4CFC6;
+        --success: #1F8A4C;
+        color-scheme: light;
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg: #F6F3EE;
+      --surface: #FFFFFF;
+      --surface-high: #ECE6DE;
+      --primary: #B87A4F;
+      --on-primary: #FFFFFF;
+      --accent-text: #7F4C2A;
+      --primary-container: #F3E0D0;
+      --on-primary-container: #3D2A1C;
+      --text: #1A1A1E;
+      --text-muted: #5C5C66;
+      --outline: #D4CFC6;
+      --success: #1F8A4C;
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0C0C0E;
+      --surface: #1C1C20;
+      --surface-high: #26262C;
+      --primary: #E8A87C;
+      --on-primary: #1A120C;
+      --accent-text: #E8A87C;
+      --primary-container: #3D2A1C;
+      --on-primary-container: #F2F2F3;
+      --text: #F2F2F3;
+      --text-muted: #9A9AA3;
+      --outline: #3A3A42;
+      --success: #7DDA9A;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .page {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0;
+    }
+
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--surface);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      min-height: 32px;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background-color: var(--surface-high);
+      color: var(--text);
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      min-height: 40px;
+      border-radius: 999px;
+      background-color: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    .theme-btn:hover {
+      color: var(--text);
+      background-color: var(--surface-high);
+    }
+
+    /* Flat tonal cards (Mixtory 20px radius, no borders/shadows) */
+    .card {
+      background-color: var(--surface);
+      border-radius: 20px;
+      overflow: hidden;
+      transition: background-color 200ms ease;
+    }
+
+    .card-pad {
+      padding: 20px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      margin: 0 0 8px;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0 0 10px;
+      color: var(--text);
+    }
+
+    .body-text {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .body-muted {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .stack-sm > * + * {
+      margin-top: 10px;
+    }
+
+    .divider {
+      height: 1px;
+      background-color: var(--outline);
+      margin: 0 16px;
+    }
+
+    /* Hero card */
+    .hero-head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .app-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      flex-shrink: 0;
+      overflow: hidden;
+      background-color: #FFFFFF;
+    }
+
+    .hero-title {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+
+    .hero-tagline {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 4px 0 0;
+    }
+
+    .hero-desc {
+      margin-top: 16px;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 22px;
+      border-radius: 999px;
+      background-color: var(--primary);
+      color: var(--on-primary);
+      font-size: 14px;
+      font-weight: 500;
+      transition: opacity 150ms ease, transform 120ms ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    .btn-tonal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background-color: var(--surface-high);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      transition: opacity 150ms ease, transform 120ms ease;
+    }
+
+    .btn-tonal:hover {
+      opacity: 0.9;
+    }
+
+    .btn-tonal:active {
+      transform: scale(0.985);
+    }
+
+    /* External link row inside card */
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      min-height: 56px;
+      transition: background-color 150ms ease;
+    }
+
+    .link-row:hover {
+      background-color: var(--surface-high);
+    }
+
+    .link-row-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .link-row-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .icon-muted {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* Support card */
+    .network-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .network-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .network-warning {
+      margin: 10px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .wallet-grid {
+      margin-top: 16px;
+      display: flex;
+      align-items: stretch;
+      gap: 16px;
+    }
+
+    .wallet-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .address-box {
+      background-color: var(--surface-high);
+      border-radius: 14px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      word-break: break-all;
+      user-select: all;
+    }
+
+    .address-label {
+      display: block;
+      font-family: Roboto, system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      user-select: none;
+    }
+
+    .btn-copy {
+      width: 100%;
+    }
+
+    .qr-panel {
+      flex-shrink: 0;
+      background-color: #FFFFFF;
+      border-radius: 16px;
+      padding: 10px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      align-self: flex-start;
+    }
+
+    .qr-svg {
+      width: 148px;
+      height: 148px;
+      display: block;
+    }
+
+    .qr-caption {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #1A1A1E;
+    }
+
+    @media (max-width: 520px) {
+      .page {
+        padding: 12px 16px 64px;
+      }
+
+      .hero-head {
+        align-items: flex-start;
+      }
+
+      .actions-row .btn-primary,
+      .actions-row .btn-tonal {
+        width: 100%;
+      }
+
+      .wallet-grid {
+        flex-direction: column;
+      }
+
+      .qr-panel {
+        align-self: center;
+      }
+    }
+
+    /* Footer */
+    .footer {
+      padding: 8px 16px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer a:hover {
+      color: var(--text);
+    }
+
+    /* Mixtory floating toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translate(-50%, 16px);
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--outline);
+      border-radius: 16px;
+      padding: 10px 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 50;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-icon {
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Top Controls -->
+    <div class="topbar">
+      <div class="lang-pill" role="group" aria-label="Language">
+        <button id="lang-ru" class="lang-btn" type="button" aria-pressed="false">RU</button>
+        <button id="lang-en" class="lang-btn" type="button" aria-pressed="true">EN</button>
+      </div>
+
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle theme">
+        <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span id="theme-label">Dark</span>
+      </button>
+    </div>
+
+    <!-- Card 1: Hero / About Mixtory -->
+    <section class="card card-pad">
+      <div class="hero-head">
+        <div class="app-icon" aria-hidden="true">
+          <svg viewBox="0 0 108 108" width="64" height="64">
+            <rect width="108" height="108" fill="#FFFFFF" />
+            <g transform="translate(54 54) scale(0.86) translate(-54 -54)">
+              <g transform="rotate(12 54 54)">
+                <path d="M83.23,40.98A32,32 0,1,1 67.02,24.77" fill="none" stroke="#8E6AF1" stroke-width="6" stroke-linecap="round" />
+                <circle cx="76.63" cy="31.37" r="4.8" fill="#8E6AF1" />
+              </g>
+              <g transform="translate(-3.5 -3) rotate(8 49.2 66.8)">
+                <circle cx="49.2" cy="66.8" r="9.4" fill="#1C1B1F" />
+                <path d="M55.8,41.6A2.4,2.4 0,0,1 58.12,38.57L66.08,36.43A2.4,2.4 0,0,1 69.03,38.12L69.81,41.01A2.4,2.4 0,0,1 68.11,43.96L62.32,45.52A2.4,2.4 0,0,0 60,48.55V64.89A1.91,1.91 0,0,1 58.09,66.8H57.71A1.91,1.91 0,0,1 55.8,64.89Z" fill="#1C1B1F" />
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div>
+          <h1 class="hero-title">Mixtory</h1>
+          <p id="hero-tagline" class="hero-tagline">Last.fm scrobbler for Android</p>
+        </div>
+      </div>
+
+      <p id="hero-desc" class="body-text hero-desc">
+        Offline-first Last.fm scrobbler with local queue, fast listening history, stats, and insights. Free and ad-free.
+      </p>
+
+      <div class="actions-row">
+        <a
+          class="btn-primary"
+          href="https://play.google.com/store/apps/details?id=com.ifyou.mixtory"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M3.61 1.814L13.793 12 3.61 22.186a1.46 1.46 0 0 1-.41-1.02V2.834c0-.39.15-.75.41-1.02zm11.24 11.243l2.63 2.63-10.33 5.87 7.7-8.5zm3.66-3.66l2.43 1.38c.78.44.78 1.56 0 2l-2.43 1.38-2.93-2.93 2.93-1.83zm-11.36-8.95l10.33 5.87-2.63 2.63-7.7-8.5z"/>
+          </svg>
+          <span id="btn-play-label">Get on Google Play</span>
+        </a>
+
+        <a class="btn-tonal" href="mailto:ifyousleep@gmail.com">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <span id="btn-email-label">Contact developer</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Card 2: Last.fm API Notice -->
+    <section id="lastfm-api" class="card">
+      <div class="card-pad stack-sm">
+        <p id="api-eyebrow" class="eyebrow">LAST.FM API · DEC 1</p>
+        <h2 id="api-title" class="card-title">Last.fm API changes</h2>
+        <p id="api-body-1" class="body-text">
+          Starting December 1, Last.fm requires a paid Pro subscription for API key holders. Regular Mixtory users don't need Pro — I cover the app's key myself so Mixtory keeps working for everyone.
+        </p>
+        <p id="api-body-2" class="body-muted">
+          The app stays completely free, without ads or locked features.
+        </p>
+      </div>
+
+      <div class="divider"></div>
+
+      <a
+        class="link-row"
+        href="https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div>
+          <div id="api-link-title" class="link-row-title">Last.fm announcement</div>
+          <div class="link-row-sub">support.last.fm</div>
+        </div>
+        <svg class="icon-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+      </a>
+    </section>
+
+    <!-- Card 3: Support Mixtory -->
+    <section id="support" class="card card-pad">
+      <p id="support-eyebrow" class="eyebrow">SUPPORT THE PROJECT</p>
+      <h2 id="support-title" class="card-title">Support Mixtory</h2>
+      <p id="support-body" class="body-text">
+        If Mixtory is useful to you and you'd like to help cover the Last.fm Pro subscription and ongoing development, you can send any amount in USDT.
+      </p>
+
+      <div class="network-badge">
+        <span class="network-dot" aria-hidden="true"></span>
+        <span>USDT · TRC-20 (TRON)</span>
+      </div>
+      <p id="support-warning" class="network-warning">
+        Send only USDT on the TRC-20 (TRON) network. Transfers on other networks may be lost.
+      </p>
+
+      <div class="wallet-grid">
+        <div class="wallet-main">
+          <div class="address-box">
+            <span id="address-label" class="address-label">Wallet address (TRC-20)</span>
+            <span id="wallet-address">TWcbd7WtqTzLSXoLZE3dksv1kdz7b48cPF</span>
+          </div>
+
+          <button id="copy-btn" class="btn-primary btn-copy" type="button">
+            <svg id="copy-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <svg id="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="copy-btn-label">Copy address</span>
+          </button>
+        </div>
+
+        <div class="qr-panel">
+          <svg
+            class="qr-svg"
+            viewBox="0 0 37 37"
+            shape-rendering="crispEdges"
+            role="img"
+            aria-label="USDT TRC-20 QR code"
+          >
+            <rect width="37" height="37" fill="#FFFFFF" />
+            <path
+              fill="#1A1A1E"
+              d="M4,4h7v1h-7zM17,4h3v1h-3zM23,4h2v1h-2zM26,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM13,5h1v1h-1zM16,5h6v1h-6zM24,5h1v1h-1zM26,5h1v1h-1zM32,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h2v1h-2zM19,6h1v1h-1zM22,6h2v1h-2zM26,6h1v1h-1zM28,6h3v1h-3zM32,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h5v1h-5zM18,7h2v1h-2zM21,7h2v1h-2zM24,7h1v1h-1zM26,7h1v1h-1zM28,7h3v1h-3zM32,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h1v1h-1zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h2v1h-2zM26,8h1v1h-1zM28,8h3v1h-3zM32,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM16,9h1v1h-1zM22,9h1v1h-1zM24,9h1v1h-1zM26,9h1v1h-1zM32,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h7v1h-7zM12,11h1v1h-1zM14,11h2v1h-2zM18,11h1v1h-1zM20,11h1v1h-1zM23,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM13,12h1v1h-1zM15,12h2v1h-2zM21,12h1v1h-1zM23,12h1v1h-1zM26,12h5v1h-5zM4,13h1v1h-1zM6,13h1v1h-1zM8,13h1v1h-1zM11,13h4v1h-4zM17,13h3v1h-3zM21,13h4v1h-4zM27,13h2v1h-2zM31,13h2v1h-2zM4,14h1v1h-1zM6,14h1v1h-1zM9,14h6v1h-6zM16,14h4v1h-4zM21,14h2v1h-2zM25,14h1v1h-1zM28,14h1v1h-1zM30,14h1v1h-1zM4,15h1v1h-1zM6,15h4v1h-4zM12,15h1v1h-1zM14,15h2v1h-2zM17,15h1v1h-1zM20,15h1v1h-1zM24,15h1v1h-1zM26,15h2v1h-2zM29,15h1v1h-1zM32,15h1v1h-1zM5,16h1v1h-1zM8,16h1v1h-1zM10,16h1v1h-1zM15,16h2v1h-2zM18,16h2v1h-2zM21,16h1v1h-1zM28,16h1v1h-1zM30,16h2v1h-2zM6,17h1v1h-1zM8,17h1v1h-1zM11,17h1v1h-1zM19,17h2v1h-2zM22,17h3v1h-3zM27,17h3v1h-3zM31,17h2v1h-2zM4,18h3v1h-3zM8,18h1v1h-1zM10,18h2v1h-2zM14,18h2v1h-2zM19,18h1v1h-1zM24,18h3v1h-3zM6,19h1v1h-1zM9,19h1v1h-1zM11,19h2v1h-2zM16,19h1v1h-1zM18,19h2v1h-2zM22,19h2v1h-2zM25,19h1v1h-1zM32,19h1v1h-1zM4,20h2v1h-2zM8,20h1v1h-1zM10,20h3v1h-3zM14,20h1v1h-1zM16,20h1v1h-1zM19,20h3v1h-3zM24,20h1v1h-1zM27,20h1v1h-1zM29,20h2v1h-2zM4,21h2v1h-2zM9,21h1v1h-1zM11,21h1v1h-1zM15,21h7v1h-7zM23,21h1v1h-1zM25,21h5v1h-5zM4,22h1v1h-1zM6,22h1v1h-1zM8,22h1v1h-1zM10,22h1v1h-1zM16,22h7v1h-7zM24,22h1v1h-1zM26,22h1v1h-1zM28,22h3v1h-3zM4,23h1v1h-1zM7,23h2v1h-2zM11,23h1v1h-1zM14,23h2v1h-2zM17,23h1v1h-1zM22,23h1v1h-1zM24,23h1v1h-1zM26,23h4v1h-4zM31,23h1v1h-1zM4,24h1v1h-1zM6,24h1v1h-1zM10,24h1v1h-1zM13,24h1v1h-1zM18,24h2v1h-2zM21,24h2v1h-2zM24,24h6v1h-6zM12,25h1v1h-1zM16,25h1v1h-1zM20,25h1v1h-1zM24,25h1v1h-1zM28,25h2v1h-2zM4,26h7v1h-7zM13,26h2v1h-2zM19,26h1v1h-1zM21,26h1v1h-1zM24,26h1v1h-1zM26,26h1v1h-1zM28,26h3v1h-3zM4,27h1v1h-1zM10,27h1v1h-1zM12,27h5v1h-5zM18,27h2v1h-2zM23,27h2v1h-2zM28,27h2v1h-2zM31,27h2v1h-2zM4,28h1v1h-1zM6,28h3v1h-3zM10,28h1v1h-1zM12,28h1v1h-1zM16,28h1v1h-1zM20,28h2v1h-2zM24,28h8v1h-8zM4,29h1v1h-1zM6,29h3v1h-3zM10,29h1v1h-1zM12,29h1v1h-1zM14,29h1v1h-1zM16,29h1v1h-1zM18,29h1v1h-1zM22,29h1v1h-1zM24,29h1v1h-1zM27,29h3v1h-3zM31,29h2v1h-2zM4,30h1v1h-1zM6,30h3v1h-3zM10,30h1v1h-1zM12,30h1v1h-1zM14,30h1v1h-1zM17,30h1v1h-1zM19,30h1v1h-1zM21,30h2v1h-2zM24,30h2v1h-2zM27,30h2v1h-2zM31,30h1v1h-1zM4,31h1v1h-1zM10,31h1v1h-1zM13,31h1v1h-1zM15,31h2v1h-2zM19,31h2v1h-2zM22,31h2v1h-2zM26,31h4v1h-4zM31,31h1v1h-1zM4,32h7v1h-7zM12,32h2v1h-2zM17,32h7v1h-7zM25,32h1v1h-1zM28,32h3v1h-3z"
+            />
+          </svg>
+          <span class="qr-caption">USDT · TRC-20</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span id="footer-author">Mixtory · Artem Baranov</span>
+      <a href="mailto:ifyousleep@gmail.com">ifyousleep@gmail.com</a>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+    </svg>
+    <span id="toast-text">Address copied</span>
+  </div>
+
+  <script>
+    (function () {
+      var WALLET = "TWcbd7WtqTzLSXoLZE3dksv1kdz7b48cPF";
+
+      var COPY = {
+        ru: {
+          title: "Mixtory — скробблер Last.fm для Android",
+          heroTagline: "Скробблер Last.fm для Android",
+          heroDesc: "Офлайн-скробблер с локальной очередью, быстрой историей прослушиваний, статистикой и находками. Бесплатно и без рекламы.",
+          playLabel: "Открыть в Google Play",
+          emailLabel: "Написать автору",
+          apiEyebrow: "LAST.FM API · 1 ДЕКАБРЯ",
+          apiTitle: "Изменения Last.fm API",
+          apiBody1: "С 1 декабря Last.fm требует платную подписку Pro для владельцев API-ключей. Обычным пользователям Mixtory подписка не нужна — ключ приложения я оплачиваю сам, чтобы Mixtory продолжал работать для всех.",
+          apiBody2: "Приложение остаётся полностью бесплатным, без рекламы и закрытых функций.",
+          apiLinkTitle: "Объявление Last.fm",
+          supportEyebrow: "ПОДДЕРЖАТЬ ПРОЕКТ",
+          supportTitle: "Поддержать Mixtory",
+          supportBody: "Если Mixtory вам полезен и есть желание помочь с оплатой подписки Last.fm Pro и развитием приложения, можно отправить любую сумму в USDT.",
+          supportWarning: "Отправляйте только USDT в сети TRC-20 (TRON). Переводы в других сетях могут быть утеряны.",
+          addressLabel: "Адрес кошелька (TRC-20)",
+          copyBtn: "Скопировать адрес",
+          copiedBtn: "Скопировано",
+          toastCopied: "Адрес USDT (TRC-20) скопирован",
+          footerAuthor: "Mixtory · Баранов Артём",
+          themeDark: "Тёмная",
+          themeLight: "Светлая"
+        },
+        en: {
+          title: "Mixtory — Last.fm Scrobbler for Android",
+          heroTagline: "Last.fm scrobbler for Android",
+          heroDesc: "Offline-first Last.fm scrobbler with local queue, fast listening history, stats, and insights. Free and ad-free.",
+          playLabel: "Get on Google Play",
+          emailLabel: "Contact developer",
+          apiEyebrow: "LAST.FM API · DEC 1",
+          apiTitle: "Last.fm API changes",
+          apiBody1: "Starting December 1, Last.fm requires a paid Pro subscription for API key holders. Regular Mixtory users don't need Pro — I cover the app's key myself so Mixtory keeps working for everyone.",
+          apiBody2: "The app stays completely free, without ads or locked features.",
+          apiLinkTitle: "Last.fm announcement",
+          supportEyebrow: "SUPPORT THE PROJECT",
+          supportTitle: "Support Mixtory",
+          supportBody: "If Mixtory is useful to you and you'd like to help cover the Last.fm Pro subscription and ongoing development, you can send any amount in USDT.",
+          supportWarning: "Send only USDT on the TRC-20 (TRON) network. Transfers on other networks may be lost.",
+          addressLabel: "Wallet address (TRC-20)",
+          copyBtn: "Copy address",
+          copiedBtn: "Copied",
+          toastCopied: "USDT (TRC-20) address copied",
+          footerAuthor: "Mixtory · Artem Baranov",
+          themeDark: "Dark",
+          themeLight: "Light"
+        }
+      };
+
+      var root = document.documentElement;
+      var currentLang = detectInitialLang();
+      var copiedTimer = null;
+      var toastTimer = null;
+
+      function detectInitialLang() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var q = params.get("lang");
+          if (q === "ru" || q === "en") return q;
+        } catch (_) {}
+        var nav = (navigator.language || "en").toLowerCase();
+        return nav.indexOf("ru") === 0 ? "ru" : "en";
+      }
+
+      function resolvedTheme() {
+        var explicit = root.getAttribute("data-theme");
+        if (explicit === "light" || explicit === "dark") return explicit;
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+      }
+
+      function renderThemeUi() {
+        var theme = resolvedTheme();
+        var t = COPY[currentLang];
+        var isLight = theme === "light";
+        document.getElementById("theme-icon-sun").style.display = isLight ? "block" : "none";
+        document.getElementById("theme-icon-moon").style.display = isLight ? "none" : "block";
+        document.getElementById("theme-label").textContent = isLight ? t.themeLight : t.themeDark;
+        var metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+          metaTheme.setAttribute("content", isLight ? "#F6F3EE" : "#0C0C0E");
+        }
+      }
+
+      function renderLangUi() {
+        var t = COPY[currentLang];
+        root.setAttribute("lang", currentLang);
+        document.title = t.title;
+        document.getElementById("lang-ru").setAttribute("aria-pressed", currentLang === "ru" ? "true" : "false");
+        document.getElementById("lang-en").setAttribute("aria-pressed", currentLang === "en" ? "true" : "false");
+
+        document.getElementById("hero-tagline").textContent = t.heroTagline;
+        document.getElementById("hero-desc").textContent = t.heroDesc;
+        document.getElementById("btn-play-label").textContent = t.playLabel;
+        document.getElementById("btn-email-label").textContent = t.emailLabel;
+        document.getElementById("api-eyebrow").textContent = t.apiEyebrow;
+        document.getElementById("api-title").textContent = t.apiTitle;
+        document.getElementById("api-body-1").textContent = t.apiBody1;
+        document.getElementById("api-body-2").textContent = t.apiBody2;
+        document.getElementById("api-link-title").textContent = t.apiLinkTitle;
+        document.getElementById("support-eyebrow").textContent = t.supportEyebrow;
+        document.getElementById("support-title").textContent = t.supportTitle;
+        document.getElementById("support-body").textContent = t.supportBody;
+        document.getElementById("support-warning").textContent = t.supportWarning;
+        document.getElementById("address-label").textContent = t.addressLabel;
+        document.getElementById("copy-btn-label").textContent = t.copyBtn;
+        document.getElementById("toast-text").textContent = t.toastCopied;
+        document.getElementById("footer-author").textContent = t.footerAuthor;
+
+        renderThemeUi();
+      }
+
+      function showCopyFeedback() {
+        var t = COPY[currentLang];
+        var labelEl = document.getElementById("copy-btn-label");
+        var copyIcon = document.getElementById("copy-icon");
+        var checkIcon = document.getElementById("check-icon");
+        var toast = document.getElementById("toast");
+
+        labelEl.textContent = t.copiedBtn;
+        copyIcon.style.display = "none";
+        checkIcon.style.display = "block";
+        toast.classList.add("show");
+
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(function () {
+          labelEl.textContent = COPY[currentLang].copyBtn;
+          copyIcon.style.display = "block";
+          checkIcon.style.display = "none";
+        }, 2200);
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove("show");
+        }, 2400);
+      }
+
+      function copyWalletAddress() {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(WALLET).then(showCopyFeedback).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function fallbackCopy() {
+        var ta = document.createElement("textarea");
+        ta.value = WALLET;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, WALLET.length);
+        try {
+          document.execCommand("copy");
+        } catch (_) {}
+        document.body.removeChild(ta);
+        showCopyFeedback();
+      }
+
+      document.getElementById("lang-ru").addEventListener("click", function () {
+        currentLang = "ru";
+        renderLangUi();
+      });
+
+      document.getElementById("lang-en").addEventListener("click", function () {
+        currentLang = "en";
+        renderLangUi();
+      });
+
+      document.getElementById("theme-toggle").addEventListener("click", function () {
+        var next = resolvedTheme() === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        renderThemeUi();
+      });
+
+      document.getElementById("copy-btn").addEventListener("click", copyWalletAddress);
+
+      if (window.matchMedia) {
+        var mq = window.matchMedia("(prefers-color-scheme: light)");
+        if (mq.addEventListener) {
+          mq.addEventListener("change", renderThemeUi);
+        }
+      }
+
+      renderLangUi();
+    })();
+  </script>
+</body>
+</html>
